@@ -12,7 +12,9 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Dec 2026: Apple Silicon macOS runners are heavily backlogged while the
+    # Intel pool starts quickly. Xcode 26 is sufficient for this iOS 18 target.
+    runs-on: macos-26-intel
     steps:
       - name: Check out source
         uses: actions/checkout@v4
