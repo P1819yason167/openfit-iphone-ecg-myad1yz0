@@ -1,0 +1,52 @@
+# Codemagic fallback build (GitHub Actions runners were unavailable for a new account).
+# Free Codemagic plan includes 500 macOS build minutes/month. Sign in with the GitHub
+# account, add the openfit-iphone-ecg-* repository and start the "ios-unsigned" workflow.
+workflows:
+  ios-unsigned:
+    name: iOS unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          set -eo pipefail
+          brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          set -eo pipefail
+          cd ios
+          xcodegen generate
+      - name: Build unsigned iPhone app
+        script: |
+          set -eo pipefail
+          cd ios
+          xcodebuild \
+            -project OpenFit.xcodeproj \
+            -scheme OpenFit \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+      - name: Package unsigned IPA and build info
+        script: |
+          set -eo pipefail
+          APP="$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          echo "App: $APP"
+          test -d "$APP"
+          rm -rf build/Payload build/OpenFit-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build
+          zip -qr OpenFit-unsigned.ipa Payload
+          ls -lh OpenFit-unsigned.ipa
+          xcodebuild -version > build-info.txt || true
+    artifacts:
+      - build/OpenFit-unsigned.ipa
+      - build/build-info.txt
+      - /tmp/xcodebuild_logs/*.log
